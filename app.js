@@ -1,6 +1,9 @@
 const STORAGE_KEY = "quickbill-draft";
+const PRO_KEY = "quickbill-pro";
+const LICENSE_SEED = "quickbill-pro-v1";
 const form = document.getElementById("invoice-form");
 const itemsEl = document.getElementById("items");
+const payments = window.QUICKBILL_PAYMENTS || {};
 
 const symbols = { USD: "$", EUR: "€", GBP: "£", CAD: "$" };
 
@@ -196,6 +199,135 @@ document.getElementById("reset-form").addEventListener("click", () => {
   localStorage.removeItem(STORAGE_KEY);
   applyData(defaultData());
 });
+
+function checksum(value) {
+  let hash = 2166136261;
+  for (const char of value) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).toUpperCase().padStart(8, "0").slice(0, 6);
+}
+
+function makeLicense(plan) {
+  const token = Date.now().toString(36).toUpperCase();
+  const payload = `${plan.toUpperCase()}-${token}`;
+  return `QBPRO-${payload}-${checksum(LICENSE_SEED + payload)}`;
+}
+
+function readLicense(raw) {
+  const key = String(raw || "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "");
+  const match = key.match(/^QBPRO-(MONTHLY|LIFETIME)-([A-Z0-9]+)-([A-F0-9]{6})$/);
+  if (!match) return null;
+  const payload = `${match[1]}-${match[2]}`;
+  if (checksum(LICENSE_SEED + payload) !== match[3]) return null;
+  return { plan: match[1].toLowerCase(), key };
+}
+
+function getPro() {
+  try {
+    return JSON.parse(localStorage.getItem(PRO_KEY) || "null");
+  } catch {
+    return null;
+  }
+}
+
+function applyPro() {
+  const pro = getPro();
+  const isPro = Boolean(pro);
+  document.body.classList.toggle("is-pro", isPro);
+  document.getElementById("plan-badge").textContent = isPro
+    ? "Pro · no watermark"
+    : "Free · watermark included";
+  document.getElementById("upgrade-btn").textContent = isPro ? "Pro account" : "Remove watermark";
+  document.getElementById("pro-manage").hidden = !isPro;
+  document.getElementById("pay-setup-note").hidden = Boolean(payments.monthlyUrl && payments.lifetimeUrl);
+}
+
+function activatePro(plan, license) {
+  const key = license || makeLicense(plan);
+  localStorage.setItem(
+    PRO_KEY,
+    JSON.stringify({ plan, key, since: new Date().toISOString() })
+  );
+  applyPro();
+  return key;
+}
+
+function startCheckout(plan) {
+  const url = plan === "lifetime" ? payments.lifetimeUrl : payments.monthlyUrl;
+  if (url) {
+    const next = new URL(url);
+    window.location.href = next.toString();
+    return;
+  }
+  const key = activatePro(plan);
+  const msg = document.getElementById("license-msg");
+  msg.hidden = false;
+  msg.classList.remove("is-error");
+  msg.textContent = `Pro preview is on. Your license key is ${key}. Add Stripe payment links in config.js before taking real payments.`;
+}
+
+const paywall = document.getElementById("paywall");
+document.getElementById("upgrade-btn").addEventListener("click", () => paywall.showModal());
+document.querySelectorAll(".js-open-paywall").forEach((button) => {
+  button.addEventListener("click", () => paywall.showModal());
+});
+const supportEmail = window.QUICKBILL_SUPPORT_EMAIL;
+const supportLink = document.getElementById("support-email");
+if (supportEmail && supportLink) {
+  supportLink.href = `mailto:${supportEmail}`;
+  supportLink.textContent = supportEmail;
+}
+paywall.querySelectorAll("[data-plan]").forEach((button) => {
+  button.addEventListener("click", () => startCheckout(button.dataset.plan));
+});
+document.getElementById("activate-license").addEventListener("click", () => {
+  const parsed = readLicense(document.getElementById("license-key").value);
+  const msg = document.getElementById("license-msg");
+  msg.hidden = false;
+  if (!parsed) {
+    msg.classList.add("is-error");
+    msg.textContent = "That license key is not valid.";
+    return;
+  }
+  activatePro(parsed.plan, parsed.key);
+  msg.classList.remove("is-error");
+  msg.textContent = "Pro is active on this browser. The watermark is off.";
+});
+document.getElementById("deactivate-pro").addEventListener("click", () => {
+  localStorage.removeItem(PRO_KEY);
+  applyPro();
+  document.getElementById("license-msg").hidden = true;
+});
+document.getElementById("manage-billing").addEventListener("click", () => {
+  if (payments.portalUrl) {
+    window.location.href = payments.portalUrl;
+    return;
+  }
+  const msg = document.getElementById("license-msg");
+  msg.hidden = false;
+  msg.classList.remove("is-error");
+  msg.textContent = getPro()?.key
+    ? `Keep this license key: ${getPro().key}`
+    : "No license key saved on this device.";
+});
+
+const checkout = new URLSearchParams(window.location.search);
+if (checkout.get("checkout") === "success") {
+  const plan = checkout.get("plan") === "lifetime" ? "lifetime" : "monthly";
+  activatePro(plan);
+  history.replaceState({}, "", window.location.pathname);
+  paywall.showModal();
+  const msg = document.getElementById("license-msg");
+  msg.hidden = false;
+  msg.classList.remove("is-error");
+  msg.textContent = `Payment received. Pro is on. Save your license key: ${getPro().key}`;
+}
+applyPro();
 
 document.getElementById("download-pdf").addEventListener("click", async () => {
   const invoice = document.getElementById("invoice");

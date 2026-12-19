@@ -3,7 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>QuickBill — Invoice generator</title>
+    <title>QuickBill — Professional PDF invoices for freelancers</title>
+    <meta
+      name="description"
+      content="QuickBill is a web app for creating professional PDF invoices. The free version includes a watermark. QuickBill Pro removes it with a monthly subscription or a one-time purchase."
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -21,9 +25,57 @@
           <p>Create a professional invoice and download it as a PDF.</p>
         </div>
       </div>
+      <nav class="site-nav" aria-label="Site">
+        <a href="#product">Product</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#app">Invoice tool</a>
+        <a href="#legal">Legal</a>
+      </nav>
+      <button type="button" class="primary" id="upgrade-btn">Remove watermark</button>
     </header>
 
-    <main class="layout">
+    <section class="site-hero" id="product">
+      <p class="eyebrow">Invoice software</p>
+      <h2>Create a clean invoice in the browser. Send the PDF. Get paid.</h2>
+      <p>
+        QuickBill is a small web product for freelancers, sole traders, and small businesses.
+        Type in your details and line items, then download a professional PDF invoice. No account
+        is required to use the free generator. Paid QuickBill Pro removes the watermark from exports.
+      </p>
+      <div class="hero-actions">
+        <a class="primary-link" href="#app">Open the invoice generator</a>
+        <a class="ghost-link" href="#pricing">See pricing</a>
+      </div>
+    </section>
+
+    <section class="site-section" id="pricing">
+      <h2>Pricing</h2>
+      <p class="section-lead">
+        The generator is free. The free PDF includes a QuickBill watermark. Pay only if you want
+        a clean export for clients.
+      </p>
+      <div class="plans">
+        <article class="plan">
+          <h3>Free</h3>
+          <p class="price">$0</p>
+          <p>Unlimited invoices in the browser. PDF download includes a watermark.</p>
+        </article>
+        <article class="plan">
+          <h3>Pro Monthly</h3>
+          <p class="price">$5 <span>per month</span></p>
+          <p>No watermark. Cancel anytime from the billing portal.</p>
+          <button type="button" class="primary js-open-paywall">Subscribe</button>
+        </article>
+        <article class="plan plan-featured">
+          <h3>Pro Lifetime</h3>
+          <p class="price">$39 <span>one time</span></p>
+          <p>No watermark. Pay once, no renewal.</p>
+          <button type="button" class="primary js-open-paywall">Buy lifetime</button>
+        </article>
+      </div>
+    </section>
+
+    <main class="layout" id="app">
       <section class="panel editor" aria-label="Invoice details">
         <form id="invoice-form">
           <fieldset>
@@ -113,7 +165,7 @@
 
       <section class="preview-wrap" aria-label="Invoice preview">
         <div class="preview-toolbar">
-          <span>Preview <span class="badge">Free · watermark included</span></span>
+          <span>Preview <span class="badge" id="plan-badge">Free · watermark included</span></span>
           <div class="top-actions">
             <button type="button" class="ghost" id="fill-sample">Load example</button>
             <button type="button" class="ghost" id="reset-form">Clear form</button>
@@ -163,7 +215,73 @@
       </section>
     </main>
 
+    <footer class="site-footer" id="legal">
+      <h2>Business, support, and legal</h2>
+      <p>
+        <strong>Business name:</strong> QuickBill<br />
+        <strong>What we sell:</strong> browser-based invoice software. Digital access to QuickBill Pro
+        (watermark-free PDF exports) billed as a monthly subscription or a one-time lifetime purchase.<br />
+        <strong>Operator:</strong> independent software project by
+        <a href="https://github.com/Andrew86540">Andrew86540</a>.
+      </p>
+      <p>
+        <strong>Support:</strong>
+        <a id="support-email" href="https://github.com/Andrew86540/quickbill/issues">GitHub issues</a>
+      </p>
+      <p>
+        <strong>Refunds:</strong> Monthly Pro can be canceled at any time; you keep access through the
+        paid period. Lifetime Pro may be refunded within 14 days of purchase if you have not made
+        extensive use of watermark-free exports. Contact support to request a refund.
+      </p>
+      <p>
+        <strong>Privacy:</strong> Invoice data is stored in your browser on this device and is not
+        uploaded to QuickBill servers. Payment is processed by Stripe. We do not sell your data.
+      </p>
+    </footer>
+
+    <dialog class="paywall" id="paywall" aria-labelledby="paywall-title">
+      <form method="dialog" class="paywall-card">
+        <button type="submit" class="paywall-close" value="close" aria-label="Close">×</button>
+        <p class="eyebrow">QuickBill Pro</p>
+        <h2 id="paywall-title">Remove the watermark</h2>
+        <p class="paywall-lead">
+          Free invoices include a QuickBill mark. Pro exports a clean PDF your client can pay against.
+        </p>
+        <div class="plans">
+          <article class="plan">
+            <h3>Monthly</h3>
+            <p class="price">$5 <span>per month</span></p>
+            <p>Cancel anytime. Best if you only invoice now and then.</p>
+            <button type="button" class="primary" data-plan="monthly">Subscribe</button>
+          </article>
+          <article class="plan plan-featured">
+            <h3>Lifetime</h3>
+            <p class="price">$39 <span>one time</span></p>
+            <p>Pay once. No watermark, no renewal.</p>
+            <button type="button" class="primary" data-plan="lifetime">Buy lifetime</button>
+          </article>
+        </div>
+        <p class="field-hint" id="pay-setup-note" hidden>
+          Payments are not connected yet. You can preview Pro on this device, then add a Stripe link later to take real payments.
+        </p>
+        <label class="license-label">
+          Already subscribed? Enter your license key
+          <span class="license-row">
+            <input id="license-key" placeholder="QBPRO-MONTHLY-…" autocomplete="off" />
+            <button type="button" class="ghost" id="activate-license">Activate</button>
+          </span>
+        </label>
+        <p class="license-msg" id="license-msg" hidden></p>
+        <div class="paywall-manage" id="pro-manage" hidden>
+          <p>Pro is active on this browser.</p>
+          <button type="button" class="ghost" id="manage-billing">Manage billing</button>
+          <button type="button" class="ghost" id="deactivate-pro">Remove Pro from this device</button>
+        </div>
+      </form>
+    </dialog>
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
+    <script src="config.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
